@@ -1,0 +1,41 @@
+{
+  "pitch": {
+    "group": "base",
+    "filename": "basic_pitch.onnx",
+    "size": 230444,
+    "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+    "url": "https://raw.githubusercontent.com/spotify/basic-pitch/dfb20ef559dff1792e11e022f3f0c7008c1dee6d/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+    "source": "https://github.com/spotify/basic-pitch",
+    "notice": "Basic Pitch / Spotify, Apache-2.0 project"
+  },
+  "mdx": {
+    "group": "base",
+    "filename": "UVR-MDX-NET-Inst_HQ_3.onnx",
+    "size": 66759214,
+    "sha256": "317554b07fe1ea5279a77f2b1520a41ea4b93432560c4ffd08792c30fddf9adc",
+    "url": "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR-MDX-NET-Inst_HQ_3.onnx",
+    "source": "https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models",
+    "notice": "UVR MDX-Net / TRvlvr, separate weight license unconfirmed",
+    "fallback_url": "https://api.github.com/repos/TRvlvr/model_repo/releases/assets/112310332"
+  },
+  "mega": {
+    "group": "ai",
+    "filename": "mvsep_mega53.ckpt",
+    "size": 1368919887,
+    "sha256": "c62820893bbf86d4e734f966bd142d9157cfc8bb8e79e9d8f9ea553f3ff3519f",
+    "url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.21/mvsep_mega_model_bs_roformer_53_stems_v1.ckpt",
+    "source": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/tag/v1.0.21",
+    "notice": "MVSep Mega 53 / ZFTurbo, separate weight license unconfirmed",
+    "fallback_url": "https://api.github.com/repos/ZFTurbo/Music-Source-Separation-Training/releases/assets/401034837"
+  },
+  "banquet": {
+    "group": "ai",
+    "filename": "banquet_ev.ckpt",
+    "size": 645470187,
+    "sha256": "657295888781e62ef50593002720d2edb3858b9e5bbfabf0c54f715a0da4b9e2",
+    "url": "https://zenodo.org/records/13694558/files/ev-pre-aug.ckpt?download=1",
+    "source": "https://doi.org/10.5281/zenodo.13694558",
+    "notice": "Watcharasupat and Lerch, CC BY-NC-SA 4.0 (noncommercial)",
+    "fallback_url": "https://zenodo.org/api/records/13694558/files/ev-pre-aug.ckpt/content"
+  }
+}

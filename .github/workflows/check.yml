@@ -1,0 +1,27 @@
+name: Source checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-cpu:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      XIANWAI_DEVICE: cpu
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m tools.release --check
+      - run: python -m tests.downloads
+      - run: python -m pip install --only-binary=:all: -r requirements.txt
+      - run: python -m tests.clarity
+      - run: python -m tests.phrasing

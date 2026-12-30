@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>弦外 1.8 · 伴奏提取</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%2315342e'/%3E%3Cpath d='M8 14v9m7-16v21m7-18v15m7-11v8' stroke='%23cafd80' stroke-width='3'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="ui.css" />
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <b class="logo"><i></i><i></i><i></i><i></i><i></i></b>弦外
+        </div>
+        <span class="sub">伴奏提取工作台　1.8</span>
+        <div class="space"></div>
+        <span class="local"><em></em>本地运行</span>
+        <button id="help" class="plain">
+          <svg viewBox="0 0 24 24"><use href="#info" /></svg>使用指南
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="panel config">
+        <h2>分离设置</h2>
+        <input
+          type="file"
+          hidden
+          id="file"
+          accept="audio/*,video/*,.flac,.ape,.opus,.mka,.mkv,.mov,.m4a,.webm,.ts,.aiff"
+        />
+        <button id="drop">
+          <svg viewBox="0 0 24 24"><use href="#upload" /></svg
+          ><strong id="filename">拖入音频或视频</strong> <span id="filehint">或点击选择本地文件</span>
+        </button>
+        <div id="demoarea">
+          <button id="demo" class="text">使用弦乐示例</button
+          ><button id="reset" class="text">恢复默认</button>
+        </div>
+        <label for="mode">要移除的声部</label>
+        <select id="mode">
+          <option value="auto">智能识别</option>
+          <option value="melody">器乐主旋律</option>
+          <option value="violin">独奏小提琴 · 音域优先</option>
+          <option value="voice">人声</option>
+        </select>
+        <p id="hint"></p>
+        <div id="guidance">
+          <label id="aiChoice" for="neural" title="本地 GPU · 参考音色筛选候选声部，重叠处理全频段"
+            ><span>AI 音色分离 <span class="optional">· 本地 GPU</span></span
+            ><input type="checkbox" id="neural" checked
+          /></label>
+          <label for="reference">目标音色 <span class="optional">可选</span></label>
+          <select id="reference">
+            <option value="none">自动跟随突出乐句</option>
+            <option value="mix">从本曲选一段独奏</option>
+            <option value="file">上传参考音色</option>
+            <option value="guide">上传同步旋律 · 同音色合奏</option>
+          </select>
+          <div id="samples" hidden>
+            <input
+              type="file"
+              hidden
+              id="sound"
+              accept="audio/*,video/*,.flac,.ape,.opus,.mkv,.m4a,.webm,.mov,.aiff"
+            />
+            <button type="button" id="pickRef">选择参考音频或视频</button>
+            <div class="numbers" id="sampleTimes">
+              <label
+                >参考起点（秒）<input
+                  type="number"
+                  id="refStart"
+                  value="0"
+                  min="0"
+                  max="86400"
+                  step="0.01"
+              /></label>
+              <label
+                >时长（秒）<input type="number" id="refSeconds" value="10" min="1" max="30" step="0.01"
+              /></label>
+            </div>
+            <p id="refTip"></p>
+          </div>
+        </div>
+        <label for="strength">移除强度<output id="amount"></output></label>
+        <input type="range" id="strength" value="96" min="0" max="100" />
+        <div id="clarityArea" title="按伴奏证据恢复泛音和起音。设为 0% 可关闭高频恢复。">
+          <label for="clarity">伴奏高频保留<output id="clarityValue">100%</output></label>
+          <input type="range" id="clarity" value="100" min="0" max="100" />
+        </div>
+        <label for="noise">伴奏降噪<output id="clean"></output></label>
+        <input type="range" id="noise" value="20" min="0" max="100" />
+        <details>
+          <summary id="rangeTitle">处理范围 · 全曲</summary>
+          <div class="numbers">
+            <label>起始秒数<input type="number" id="start" min="0" max="86400" value="0" /></label>
+            <label>时长（秒）<input type="number" id="seconds" min="0" max="16000" value="0" /></label>
+          </div>
+          <p>时长设为 0 时处理至末尾。</p>
+        </details>
+        <details id="keepArea">
+          <summary id="keepTitle">保留原声 · 独奏休止</summary>
+          <label for="protect">原曲起止秒数</label>
+          <input type="text" id="protect" placeholder="12-18, 40.5-52" autocomplete="off" />
+          <p>区间内保留所有声音，关闭移除和降噪。用逗号分隔多段。</p>
+        </details>
+        <button class="primary" id="go">
+          开始提取<svg viewBox="0 0 24 24"><use href="#arrow" /></svg>
+        </button>
+        <div id="progress" hidden>
+          <div><span id="message"></span><button class="text" id="cancel">取消</button></div>
+          <progress max="100" value="0"></progress>
+        </div>
+        <div role="alert" id="notice" hidden></div>
+      </section>
+      <div class="column">
+        <section class="player">
+          <div class="track-head">
+            <div class="title">
+              <small id="eyebrow">对比试听</small>
+              <h1 id="title">弦乐练习曲</h1>
+            </div>
+            <div class="badge" id="badge">示例</div>
+          </div>
+          <nav id="tabs" aria-label="试听声部">
+            <button data-id="0">原曲</button><button class="selected" data-id="1">伴奏</button
+            ><button data-id="2">主声部</button>
+          </nav>
+          <div id="timeline">
+            <canvas
+              id="wave"
+              tabindex="0"
+              aria-label="拖动定位，左右键快退快进"
+              role="slider"
+              aria-valuemin="0"
+            ></canvas>
+            <span id="hover" hidden></span>
+          </div>
+          <div id="transport">
+            <button id="prev" aria-label="后退五秒" title="后退 5 秒">
+              <svg viewBox="0 0 24 24"><use href="#rew" /></svg>
+            </button>
+            <button id="play" aria-label="播放或暂停">
+              <svg viewBox="0 0 24 24"><use href="#playicon" /></svg>
+            </button>
+            <button id="next" aria-label="前进五秒" title="前进 5 秒">
+              <svg viewBox="0 0 24 24"><use href="#rew" /></svg>
+            </button>
+            <div id="clock"><span id="time">0:00</span><span id="duration"> / 0:16</span></div>
+            <div class="space"></div>
+            <svg viewBox="0 0 24 24"><use href="#volume" /></svg
+            ><input type="range" aria-label="试听音量" id="volume" value="75" />
+          </div>
+          <div id="chartnote">
+            <em></em><span id="charttext">主旋律音高</span><span class="space"></span>空格播放 · 数字键 1
+            / 2 / 3 切换
+          </div>
+        </section>
+        <section class="panel result">
+          <div>
+            <h2>分离结果</h2>
+            <p id="detail">WAV · 44.1 kHz · 24 bit</p>
+          </div>
+          <button id="open">
+            <svg viewBox="0 0 24 24"><use href="#folder" /></svg>打开文件夹
+          </button>
+          <a id="save" download
+            ><svg viewBox="0 0 24 24"><use href="#download" /></svg>保存伴奏</a
+          >
+        </section>
+        <section class="guidebar" id="edit" hidden>
+          <div><strong>用此原曲再提取</strong><span id="phraseLabel"></span></div>
+          <div class="edits">
+            <button id="reuse">载入原曲</button><button id="toRef" hidden>跳到参考</button
+            ><button id="mark">从此处取参考</button><button id="keep">保留起点</button
+            ><button id="undo" hidden>取消标记</button>
+          </div>
+        </section>
+        <section class="recent">
+          <div class="row">
+            <h2>最近完成</h2>
+            <button class="text" id="all">
+              全部文件 <svg viewBox="0 0 24 24"><use href="#arrow" /></svg>
+            </button>
+          </div>
+          <div id="runs"></div>
+        </section>
+      </div>
+    </main>
+    <dialog id="manual">
+      <h2>如何获得更干净的伴奏</h2>
+      <h3>从一小段开始</h3>
+      <p>
+        选择音频或视频。展开「处理范围」，填写独奏开始的秒数和时长，先试听 20
+        秒。视频取第一条音频流，输出为音频。
+      </p>
+      <h3>听被移除的部分</h3>
+      <p>
+        用 1、2、3
+        键切换原曲、伴奏和主声部。如果主声部里混入太多伴奏，尝试降低强度。降噪用于减弱稳定底噪，设为 0
+        可关闭。
+      </p>
+      <h3>跟随乐句，还是跟住独奏者</h3>
+      <p>
+        无参考时，器乐会比较两条音线的走向和重复音型，主题转交时可能换人。练协奏曲时，在「目标音色」上传
+        5–15
+        秒清晰独奏，或在右侧原曲定位到独奏起点，点「从此处取参考」。会载入这份原曲，左侧可改时长。本曲参考和上传的音色参考均可跨音区跟踪。优先选伴奏少、目标音色清楚的片段，外部样本无需与原曲同步。
+      </p>
+      <h3>独奏休止或乐队接奏</h3>
+      <p>
+        定位到需要保留的段落，依次点「保留起点」和「保留终点」。在左侧检查区间后重新提取。所有时间相对载入的音频开头，标记区间不会去噪。录音声像不稳、齐奏或演奏者音色很接近时，手动标记更可靠。
+      </p>
+      <h3>同音色、同位置合奏</h3>
+      <p>
+        用「上传同步旋律」提供一轨按原曲时间演奏的单音旋律音频。音色可以不同，实际音高、速度和起止须一致，休止处留静音。只读音高和时间，不往伴奏里混入参考声。
+      </p>
+      <h3>笛子急跳与合奏保护</h3>
+      <p>
+        当参考匹配到木管类声部，AI
+        会用较低音区再次识别主奏，回到原曲核对快音和泛音。合奏时会对照其他乐器，减轻伴奏突然被压低的情况。这一步自动运行，耗时会增加。极弱音、同类乐器齐奏或接奏仍可能误分。
+      </p>
+      <h3>伴奏高频保留</h3>
+      <p>
+        开启 AI 音色分离后，程序会单独估计伴奏，找回被削弱的泛音和起音。100%
+        为最大修复力度。若听见笛声、齿音或噪声变突出，可试 60%。设为 0% 即关闭修复。改变设置需重新提取。
+      </p>
+      <h3>AI 音色分离</h3>
+      <p>
+        默认用首轮主奏中较清晰的乐句作参考，也可指定本曲片段或上传音色。AI 读取参考的前 10
+        秒，建议选几枚清晰独奏音。整曲采用相同候选声部，相邻窗口重叠一半。关闭此项可对比乐句跟踪版。人声、同步旋律及无
+        CUDA 的环境沿用原处理方式。
+      </p>
+      <h3>伴奏听起来断续</h3>
+      <p>
+        新版会检查和弦是否在主奏前后持续。音色不确定时会放轻移除力度。独奏休止时，若有音色相近的乐器接奏，可标记「保留原声」区间。
+      </p>
+      <h3>换音时有残留</h3>
+      <p>
+        器乐分离会用短窗复查换音和高频泛音，并在声像稳定时利用左右声道分开重叠音。程序自动使用可用的 CUDA
+        显卡。点「跳到参考」回听本曲中的参考段。已有结果需要重新提取。点击最近完成的同一首同范围音频，可在当前位置比较新旧结果。
+      </p>
+      <h3>同类乐器如何处理</h3>
+      <p>
+        智能识别会抽样判断是否有人声，再为整段选用一种方法。小提琴模式将起始基频提高至约 185
+        Hz，沿一条突出的旋律削弱泛音。齐奏、交叉旋律或长休止时，可能误选伴奏。橙线表示估计音高。
+      </p>
+      <h3>模型与许可</h3>
+      <p>
+        音高与人声分析使用 Spotify Basic Pitch 和 UVR-MDX-NET。可选 AI 使用 MVSep Mega 53 和 Banquet 的
+        PaSST 编码器。Banquet 权重采用 CC BY-NC-SA
+        4.0，含非商业限制。各组件的作者、来源与使用条件见项目中的
+        THIRD_PARTY_NOTICES.md。请仅处理有权使用的音频。
+      </p>
+      <h3>文件位置</h3>
+      <p>
+        结果自动写入项目的 output
+        文件夹。每个任务都有原曲、伴奏、主声部和分析记录。临时音频在任务结束时清理。左侧的设置只作用于下次提取，右侧始终显示已完成的任务。
+      </p>
+      <button class="primary" id="close">知道了</button>
+    </dialog>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      style="position: absolute; width: 0; height: 0"
+      aria-hidden="true"
+    >
+      <defs>
+        <g id="upload"><path d="M12 16V3M6 9l6-6 6 6M4 15v4q0 2 2 2h12q2 0 2-2v-4" /></g>
+        <g id="download"><path d="M12 3v13m-6-6 6 6 6-6M4 16v3q0 2 2 2h12q2 0 2-2v-3" /></g>
+        <g id="folder"><path d="M2 8V5q0-2 2-2h6l3 3h7q2 0 2 2v10q0 2-2 2H4q-2 0-2-2zM2 10h20" /></g>
+        <g id="info">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 16v-5m0-3v-.3" />
+        </g>
+        <g id="arrow"><path d="M4 12h16m-6-6 6 6-6 6" /></g>
+        <g id="playicon"><path fill="currentColor" d="M7 4l13 8-13 8z" /></g>
+        <g id="pauseicon"><path stroke-width="4" d="M8 5v14m8-14v14" /></g>
+        <g id="rew"><path d="M4 5v5h5m-5 0a8 8 0 1 1 1 7M14 9h-4v3h2a2 2 0 1 1-2 3" /></g>
+        <g id="volume"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" /></g>
+      </defs>
+    </svg>
+    <script src="ui.js"></script>
+  </body>
+</html>
